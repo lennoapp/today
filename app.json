@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Today",
+    "slug": "today",
+    "scheme": "today",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "app.lenno.today",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "daily"
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Today braucht das Mikrofon für die Spracheingabe.",
+          "speechRecognitionPermission": "Today nutzt die Spracherkennung für die Schnelleingabe."
+        }
+      ]
+    ]
+  }
+}
