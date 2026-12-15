@@ -22,8 +22,8 @@ export function SmartSummary({ dateKey, occurrences }: { dateKey: string; occurr
     setError(null);
     try {
       setSummary(dateKey, await summarizeDay(dateKey, occurrences, settings.aiProvider, settings.language));
-    } catch {
-      setError(t.quickError);
+    } catch (e) {
+      setError(`${t.quickError}${e instanceof Error && e.message ? `\n(${e.message})` : ''}`);
     } finally {
       setLoading(false);
     }

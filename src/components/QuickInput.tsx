@@ -59,8 +59,8 @@ export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry) => voi
     try {
       onParsed(await parseQuickEntry(text, settings.aiProvider, settings.language));
       setText('');
-    } catch {
-      setError(t.quickError);
+    } catch (e) {
+      setError(`${t.quickError}${e instanceof Error && e.message ? `\n(${e.message})` : ''}`);
     } finally {
       setLoading(false);
     }

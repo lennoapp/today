@@ -18,7 +18,22 @@ async function callAi<T>(body: Record<string, unknown>): Promise<T> {
   const { data: session } = await supabase.auth.getSession();
   if (!session.session) throw new Error('NOT_SIGNED_IN');
   const { data, error } = await supabase.functions.invoke('ai', { body });
-  if (error) throw error;
+  if (error) {
+    // Show the server's own message (e.g. a missing API key) instead of a generic error.
+    let detail = error.message;
+    const ctx = (error as { context?: unknown }).context;
+    if (ctx instanceof Response) {
+      try {
+        const j = await ctx.clone().json();
+        if (j?.error) detail = String(j.error);
+      } catch {
+        try {
+          detail = (await ctx.text()) || detail;
+        } catch {}
+      }
+    }
+    throw new Error(detail);
+  }
   if (data?.error) throw new Error(String(data.error));
   return data as T;
 }
