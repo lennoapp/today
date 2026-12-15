@@ -30,7 +30,7 @@ const PARSE_SCHEMA = {
     title: { type: 'string', description: 'Short title of the entry' },
     comment: { type: 'string', description: 'Extra details, or empty string' },
     date: { type: 'string', description: 'Date as YYYY-MM-DD' },
-    time: { type: ['string', 'null'], description: 'Time as HH:MM (24h), or null for a todo without a time' },
+    time: { type: ['string', 'null'], description: 'Time as HH:MM (24h); no time for a todo without a time.' },
     reminders: {
       type: 'array',
       items: { type: 'string', enum: ['dayBefore', 'h3', 'h1', 'min30'] },
@@ -61,7 +61,7 @@ function buildTask(body: Record<string, unknown>): Task {
       system:
         `You turn one short note from a day-planner user into a calendar entry. ${context}\n` +
         `Rules: resolve relative dates ("morgen", "next Friday") to YYYY-MM-DD. ` +
-        `If no time is mentioned, time is null (a general todo). Times are 24h HH:MM. ` +
+        `If no time is mentioned, leave time empty (a general todo). Times are 24h HH:MM. ` +
         `reminders only when the user asks for one: dayBefore = "a day before", h3 = 3 hours, h1 = 1 hour, min30 = 30 minutes. ` +
         `repeat only when the note says it repeats (e.g. "jeden Montag" = weekly starting next Monday). ` +
         `Write title and comment in ${lang}. Keep the title short; put any extra details into comment.`,
@@ -106,18 +106,25 @@ async function runClaude(task: Task): Promise<unknown> {
   return JSON.parse(text.text);
 }
 
-/** Gemini's schema dialect has no type arrays; nullable is a flag instead. */
+/**
+ * Gemini's schema dialect has no type arrays. Nullable fields made the model
+ * hang, so they become plain strings; an empty string means "none".
+ */
 function toGeminiSchema(schema: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(schema)) {
     if (k === 'additionalProperties') continue;
     if (k === 'type' && Array.isArray(v)) {
       out.type = v.find((t) => t !== 'null');
-      if (v.includes('null')) out.nullable = true;
+      if (v.includes('null') && typeof schema.description === 'string') {
+        out.description = `${schema.description} Use an empty string for none.`;
+      }
     } else if (k === 'properties' && v && typeof v === 'object') {
       out.properties = Object.fromEntries(Object.entries(v as Record<string, Record<string, unknown>>).map(([p, s]) => [p, toGeminiSchema(s)]));
     } else if (k === 'items' && v && typeof v === 'object') {
       out.items = toGeminiSchema(v as Record<string, unknown>);
+    } else if (k === 'description' && Array.isArray(schema.type)) {
+      continue; // already handled together with the type
     } else {
       out[k] = v;
     }
@@ -135,8 +142,13 @@ async function runGemini(task: Task): Promise<unknown> {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: task.system }] },
       contents: [{ role: 'user', parts: [{ text: task.user }] }],
-      generationConfig: { responseMimeType: 'application/json', responseSchema: toGeminiSchema(task.schema) },
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: toGeminiSchema(task.schema),
+        maxOutputTokens: 2048,
+      },
     }),
+    signal: AbortSignal.timeout(45000),
   });
   if (!res.ok) throw new Error(`Gemini error ${res.status}: ${await res.text()}`);
   const data = await res.json();
