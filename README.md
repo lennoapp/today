@@ -83,7 +83,7 @@ Optionale Secrets:
 
 | Secret | Standard | Hinweis |
 | --- | --- | --- |
-| `GEMINI_MODEL` | `gemini-flash-latest` | anderes Gemini-Modell |
+| `GEMINI_MODEL` | `gemini-flash-lite-latest` | schnell, eigenes Gratis-Tageskontingent; `gemini-flash-latest` ist klüger, aber langsamer |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | `claude-haiku-5-5` ist deutlich günstiger |
 
 In der App wählst du unter **Einstellungen → KI-Anbieter** zwischen Gemini und Claude.

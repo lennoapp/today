@@ -4,7 +4,7 @@
 // Secrets (supabase secrets set ...):
 //   GEMINI_API_KEY     free key from https://aistudio.google.com/apikey
 //   ANTHROPIC_API_KEY  optional, for Claude (https://console.anthropic.com)
-//   GEMINI_MODEL       optional, default "gemini-flash-latest"
+//   GEMINI_MODEL       optional, default "gemini-flash-lite-latest" (fast; has its own free daily quota)
 //   CLAUDE_MODEL       optional, default "claude-opus-5-5" (cheaper: "claude-haiku-5-5")
 
 import Anthropic from 'npm:@anthropic-ai/sdk';
@@ -135,7 +135,7 @@ function toGeminiSchema(schema: Record<string, unknown>): Record<string, unknown
 async function runGemini(task: Task): Promise<unknown> {
   const apiKey = Deno.env.get('GEMINI_API_KEY');
   if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-latest';
+  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-flash-lite-latest';
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
@@ -150,7 +150,18 @@ async function runGemini(task: Task): Promise<unknown> {
     }),
     signal: AbortSignal.timeout(45000),
   });
-  if (!res.ok) throw new Error(`Gemini error ${res.status}: ${await res.text()}`);
+  if (!res.ok) {
+    if (res.status === 429) {
+      throw new Error('Gemini: Das kostenlose Tageslimit ist erreicht. Morgen geht es wieder (oder anderes Modell bzw. Claude wählen).');
+    }
+    let message = await res.text();
+    try {
+      message = JSON.parse(message)?.error?.message ?? message;
+    } catch {
+      // keep the raw text
+    }
+    throw new Error(`Gemini error ${res.status}: ${String(message).slice(0, 300)}`);
+  }
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('');
   if (!text) throw new Error('Empty response');
