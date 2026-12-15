@@ -44,6 +44,8 @@ interface StoreValue {
   setSettings: (patch: Partial<Settings>) => void;
   syncNow: () => Promise<void>;
   setSummary: (dateKey: string, text: string) => void;
+  /** Plan notifications again, e.g. right after the permission was granted. */
+  replanNotifications: () => void;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -59,6 +61,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<Record<string, string>>({});
   const [today, setToday] = useState(todayKey());
+  const [planTick, setPlanTick] = useState(0);
   const itemsRef = useRef<Item[]>([]);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -125,7 +128,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     rescheduleAll(allItems, confirmedDate, settings.language).catch(() => {});
-  }, [ready, allItems, confirmedDate, settings.language, today]);
+  }, [ready, allItems, confirmedDate, settings.language, today, planTick]);
+
+  const replanNotifications = useCallback(() => setPlanTick((n) => n + 1), []);
 
   const commit = useCallback(
     (next: Item[]) => {
@@ -219,8 +224,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSettings,
       syncNow,
       setSummary,
+      replanNotifications,
     }),
-    [ready, allItems, settings, confirmedDate, today, lastSync, syncing, syncError, userEmail, summaries, addItem, updateItem, toggleDone, deleteItem, deleteOccurrence, confirmToday, setSettings, syncNow, setSummary],
+    [ready, allItems, settings, confirmedDate, today, lastSync, syncing, syncError, userEmail, summaries, addItem, updateItem, toggleDone, deleteItem, deleteOccurrence, confirmToday, setSettings, syncNow, setSummary, replanNotifications],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

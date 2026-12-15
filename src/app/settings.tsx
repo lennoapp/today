@@ -9,7 +9,7 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { useTheme } from '../lib/theme';
 
 export default function SettingsScreen() {
-  const { t, settings, setSettings, userEmail, syncNow, syncing, syncError, lastSync } = useStore();
+  const { t, settings, setSettings, userEmail, syncNow, syncing, syncError, lastSync, replanNotifications } = useStore();
   const c = useTheme();
   const [notifOk, setNotifOk] = useState<boolean | null>(null);
   const [email, setEmail] = useState('');
@@ -66,7 +66,11 @@ export default function SettingsScreen() {
         ) : (
           <View style={styles.gap}>
             <Text style={{ color: notifOk ? c.text : c.danger }}>{notifOk ? t.notifStatusOn : t.notifStatusOff}</Text>
-            {!notifOk ? <Button label={t.notifAllow} onPress={async () => setNotifOk(await requestNotificationPermission())} /> : null}
+            {!notifOk ? <Button label={t.notifAllow} onPress={async () => {
+                  const ok = await requestNotificationPermission();
+                  setNotifOk(ok);
+                  if (ok) replanNotifications();
+                }} /> : null}
             {Platform.OS === 'android' ? <Button label={t.notifExact} variant="secondary" onPress={requestExactAlarms} /> : null}
             <Button label={t.notifTest} variant="secondary" onPress={() => sendTestNotification(settings.language)} />
           </View>

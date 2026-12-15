@@ -44,7 +44,7 @@ function MenuContent(props: DrawerContentComponentProps) {
 }
 
 function AppDrawer() {
-  const { ready, t } = useStore();
+  const { ready, t, replanNotifications } = useStore();
   const c = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= 1000;
@@ -52,10 +52,10 @@ function AppDrawer() {
   useEffect(() => {
     (async () => {
       await initNotifications();
-      await requestNotificationPermission();
+      if (await requestNotificationPermission()) replanNotifications();
       await registerBackgroundTask();
     })().catch(() => {});
-  }, []);
+  }, [replanNotifications]);
 
   if (!ready) {
     return (
