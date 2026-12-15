@@ -20,3 +20,6 @@ create policy "Own items: select" on public.items for select to authenticated us
 create policy "Own items: insert" on public.items for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "Own items: update" on public.items for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "Own items: delete" on public.items for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Newer Supabase projects no longer grant table access to API roles automatically.
+grant select, insert, update, delete on public.items to authenticated;
