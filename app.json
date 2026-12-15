@@ -41,6 +41,14 @@
           "microphonePermission": "Today braucht das Mikrofon für die Spracheingabe.",
           "speechRecognitionPermission": "Today nutzt die Spracherkennung für die Schnelleingabe."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager (used by expo-background-task) creates its Room database by reflection.\n-keep class * extends androidx.room.RoomDatabase { <init>(...); }\n-keep class androidx.work.** { *; }\n"
+          }
+        }
       ]
     ]
   }
