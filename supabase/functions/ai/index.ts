@@ -1,4 +1,4 @@
-// Supabase Edge Function "ai": quick entry parsing and the smart day summary.
+// Supabase Edge Function "ai": turns a quick entry (typed or spoken) into form fields.
 // The API keys live here as secrets, never in the app.
 //
 // Secrets (supabase secrets set ...):
@@ -41,13 +41,6 @@ const PARSE_SCHEMA = {
   additionalProperties: false,
 };
 
-const SUMMARY_SCHEMA = {
-  type: 'object',
-  properties: { summary: { type: 'string' } },
-  required: ['summary'],
-  additionalProperties: false,
-};
-
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 }
@@ -67,18 +60,6 @@ function buildTask(body: Record<string, unknown>): Task {
         `Write title and comment in ${lang}. Keep the title short; put any extra details into comment.`,
       user: text,
       schema: PARSE_SCHEMA,
-    };
-  }
-  if (body.action === 'summary') {
-    const entries = Array.isArray(body.entries) ? body.entries.slice(0, 100) : [];
-    return {
-      system:
-        `You write a short, friendly overview of one day for a personal day planner. ${context}\n` +
-        `Write 2 to 4 sentences in ${lang}, plain text without markdown. Mention what is important, ` +
-        `point out free time slots where the todos without a time could fit, and note what is already done. ` +
-        `Do not invent entries.`,
-      user: `Day: ${body.date}\nEntries (time null = todo without time):\n${JSON.stringify(entries)}`,
-      schema: SUMMARY_SCHEMA,
     };
   }
   throw new Error('Unknown action');
@@ -106,32 +87,6 @@ async function runClaude(task: Task): Promise<unknown> {
   return JSON.parse(text.text);
 }
 
-/**
- * Gemini's schema dialect has no type arrays. Nullable fields made the model
- * hang, so they become plain strings; an empty string means "none".
- */
-function toGeminiSchema(schema: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(schema)) {
-    if (k === 'additionalProperties') continue;
-    if (k === 'type' && Array.isArray(v)) {
-      out.type = v.find((t) => t !== 'null');
-      if (v.includes('null') && typeof schema.description === 'string') {
-        out.description = `${schema.description} Use an empty string for none.`;
-      }
-    } else if (k === 'properties' && v && typeof v === 'object') {
-      out.properties = Object.fromEntries(Object.entries(v as Record<string, Record<string, unknown>>).map(([p, s]) => [p, toGeminiSchema(s)]));
-    } else if (k === 'items' && v && typeof v === 'object') {
-      out.items = toGeminiSchema(v as Record<string, unknown>);
-    } else if (k === 'description' && Array.isArray(schema.type)) {
-      continue; // already handled together with the type
-    } else {
-      out[k] = v;
-    }
-  }
-  return out;
-}
-
 async function runGemini(task: Task): Promise<unknown> {
   const apiKey = Deno.env.get('GEMINI_API_KEY');
   if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
@@ -140,15 +95,22 @@ async function runGemini(task: Task): Promise<unknown> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: task.system }] },
+      // A responseSchema made Gemini hang or take very long, so the schema goes into the prompt.
+      systemInstruction: {
+        parts: [{ text: `${task.system}\nAnswer with one JSON object only, matching this JSON schema:\n${JSON.stringify(task.schema)}` }],
+      },
       contents: [{ role: 'user', parts: [{ text: task.user }] }],
       generationConfig: {
         responseMimeType: 'application/json',
-        responseSchema: toGeminiSchema(task.schema),
         maxOutputTokens: 2048,
       },
     }),
-    signal: AbortSignal.timeout(45000),
+    signal: AbortSignal.timeout(30000),
+  }).catch((e) => {
+    if (e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+      throw new Error('Gemini hat nicht rechtzeitig geantwortet.');
+    }
+    throw e;
   });
   if (!res.ok) {
     if (res.status === 429) {
@@ -165,7 +127,7 @@ async function runGemini(task: Task): Promise<unknown> {
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('');
   if (!text) throw new Error('Empty response');
-  return JSON.parse(text);
+  return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
 }
 
 Deno.serve(async (req) => {

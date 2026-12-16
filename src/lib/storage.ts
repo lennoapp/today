@@ -6,7 +6,6 @@ const KEYS = {
   settings: 'today.settings.v1',
   confirmed: 'today.confirmedDate.v1',
   lastSync: 'today.lastSync.v1',
-  summaries: 'today.summaries.v1',
 };
 
 export const DEFAULT_SETTINGS: Settings = { language: 'de', aiProvider: 'gemini' };
@@ -35,7 +34,3 @@ export const saveConfirmedDate = (key: string) => AsyncStorage.setItem(KEYS.conf
 
 export const loadLastSync = () => readJson<number | null>(KEYS.lastSync, null);
 export const saveLastSync = (ts: number) => AsyncStorage.setItem(KEYS.lastSync, JSON.stringify(ts));
-
-/** Cached AI summaries per date key. */
-export const loadSummaries = () => readJson<Record<string, string>>(KEYS.summaries, {});
-export const saveSummaries = (s: Record<string, string>) => AsyncStorage.setItem(KEYS.summaries, JSON.stringify(s));

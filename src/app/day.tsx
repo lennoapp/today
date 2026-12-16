@@ -5,7 +5,7 @@ import { ConfirmBanner } from '../components/ConfirmBanner';
 import { DateNav } from '../components/DateNav';
 import { DeleteDialog } from '../components/DeleteDialog';
 import { ItemRow } from '../components/ItemRow';
-import { SmartSummary } from '../components/SmartSummary';
+import { SwipeNav } from '../components/SwipeNav';
 import { addDays, isValidKey, todayKey } from '../lib/date';
 import { formatLongDate } from '../lib/format';
 import { occurrencesOn } from '../lib/recurrence';
@@ -33,6 +33,7 @@ export default function DayScreen() {
         onNext={() => setDate(addDays(date, 1))}
         onToday={isToday ? undefined : () => setDate(todayKey())}
       />
+      <SwipeNav onPrev={() => setDate(addDays(date, -1))} onNext={() => setDate(addDays(date, 1))}>
       <ScrollView contentContainerStyle={styles.container}>
         {isToday ? <ConfirmBanner /> : null}
         {occ.length === 0 ? <Text style={[styles.empty, { color: c.muted }]}>{t.empty}</Text> : null}
@@ -56,8 +57,8 @@ export default function DayScreen() {
             ))}
           </>
         ) : null}
-        <SmartSummary dateKey={date} occurrences={occ} />
       </ScrollView>
+      </SwipeNav>
       <Pressable
         onPress={() => router.navigate({ pathname: '/add', params: { date } })}
         style={[styles.fab, { backgroundColor: c.primary }]}

@@ -2,13 +2,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DateNav } from '../components/DateNav';
+import { SwipeNav } from '../components/SwipeNav';
 import { addDays, addMonths, daysInMonth, fromKey, isValidKey, startOfMonth, todayKey } from '../lib/date';
-import { formatMonthYear } from '../lib/format';
+import { formatMonthYear, formatTime } from '../lib/format';
 import { occurrencesInRange } from '../lib/recurrence';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
 
-const MAX_LINES = 2;
+const MAX_LINES = 4;
 
 /** Month grid: per day a few short titles and a counter. */
 export default function MonthScreen() {
@@ -35,6 +36,7 @@ export default function MonthScreen() {
         onNext={() => router.setParams({ date: addMonths(month, 1) })}
         onToday={month === startOfMonth(today) ? undefined : () => router.setParams({ date: today })}
       />
+      <SwipeNav onPrev={() => router.setParams({ date: addMonths(month, -1) })} onNext={() => router.setParams({ date: addMonths(month, 1) })}>
       <ScrollView contentContainerStyle={styles.container}>
         <View style={styles.row}>
           {t.weekdaysShort.map((w) => (
@@ -59,12 +61,13 @@ export default function MonthScreen() {
                 {list.slice(0, MAX_LINES).map((o) => (
                   <Text
                     key={o.item.id}
-                    numberOfLines={1}
+                    numberOfLines={2}
                     style={[
                       styles.mini,
                       { backgroundColor: o.done ? c.doneBg : o.item.time === null ? c.todoBg : c.eventBg, color: o.done ? c.done : o.item.time === null ? c.todo : c.event },
                     ]}
                   >
+                    {o.item.time ? `${formatTime(o.item.time, settings.language)} ` : ''}
                     {o.item.title}
                   </Text>
                 ))}
@@ -75,17 +78,18 @@ export default function MonthScreen() {
           })}
         </View>
       </ScrollView>
+      </SwipeNav>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 8, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  container: { padding: 4, maxWidth: 900, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row' },
   weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', marginBottom: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, minHeight: 78, borderWidth: StyleSheet.hairlineWidth, padding: 3, gap: 2 },
+  cell: { width: `${100 / 7}%`, minHeight: 110, borderWidth: StyleSheet.hairlineWidth, padding: 2, gap: 2 },
   num: { fontSize: 13 },
-  mini: { fontSize: 10, borderRadius: 3, paddingHorizontal: 2, overflow: 'hidden' },
+  mini: { fontSize: 10, lineHeight: 12, borderRadius: 3, paddingHorizontal: 2, paddingVertical: 1, overflow: 'hidden' },
   more: { fontSize: 10 },
 });

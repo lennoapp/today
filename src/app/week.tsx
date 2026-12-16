@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DateNav } from '../components/DateNav';
+import { SwipeNav } from '../components/SwipeNav';
 import { addDays, fromKey, isValidKey, startOfWeek, todayKey } from '../lib/date';
 import { formatShortDate, formatTime, isoWeek } from '../lib/format';
 import { occurrencesInRange } from '../lib/recurrence';
@@ -27,6 +28,7 @@ export default function WeekScreen() {
         onNext={() => router.setParams({ date: addDays(start, 7) })}
         onToday={start === startOfWeek(today) ? undefined : () => router.setParams({ date: today })}
       />
+      <SwipeNav onPrev={() => router.setParams({ date: addDays(start, -7) })} onNext={() => router.setParams({ date: addDays(start, 7) })}>
       <ScrollView contentContainerStyle={styles.container}>
         {Object.entries(days).map(([key, occ], i) => {
           const isToday = key === today;
@@ -57,6 +59,7 @@ export default function WeekScreen() {
           );
         })}
       </ScrollView>
+      </SwipeNav>
     </View>
   );
 }

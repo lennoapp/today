@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { AiProvider, Item, Language, ReminderKey, Repeat } from './types';
+import type { AiProvider, Language, ReminderKey, Repeat } from './types';
 import { REMINDER_KEYS, REPEATS } from './types';
 import { isValidKey, isValidTime } from './date';
 
@@ -60,11 +60,4 @@ export async function parseQuickEntry(text: string, provider: AiProvider, lang: 
     reminders: Array.isArray(raw.reminders) ? raw.reminders.filter((r): r is ReminderKey => REMINDER_KEYS.includes(r as ReminderKey)) : [],
     repeat: REPEATS.includes(raw.repeat as Repeat) ? (raw.repeat as Repeat) : 'none',
   };
-}
-
-/** Short, friendly overview of a day. */
-export async function summarizeDay(dateKey: string, entries: { item: Item; done: boolean }[], provider: AiProvider, lang: Language): Promise<string> {
-  const list = entries.map((e) => ({ title: e.item.title, comment: e.item.comment, time: e.item.time, done: e.done }));
-  const res = await callAi<{ summary: string }>({ action: 'summary', provider, lang, date: dateKey, entries: list, ...nowParts() });
-  return res.summary;
 }

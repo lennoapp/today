@@ -2,6 +2,8 @@ import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-spe
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { parseQuickEntry, type ParsedEntry } from '../lib/ai';
+import { todayKey } from '../lib/date';
+import { parseLocally } from '../lib/localParse';
 import { localeOf } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -9,7 +11,7 @@ import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 
 /** Write or speak a sentence, the AI fills in the form. */
-export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry) => void }) {
+export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry, note?: string) => void }) {
   const { t, settings, userEmail } = useStore();
   const c = useTheme();
   const [text, setText] = useState('');
@@ -27,8 +29,6 @@ export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry) => voi
     setListening(false);
     if (e.error !== 'aborted' && e.error !== 'no-speech') setError(e.message || t.speechUnavailable);
   });
-
-  if (!isSupabaseConfigured) return null;
 
   const toggleSpeech = async () => {
     setError(null);
@@ -54,25 +54,30 @@ export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry) => voi
 
   const fill = async () => {
     if (!text.trim()) return;
-    setLoading(true);
     setError(null);
+    const useAi = isSupabaseConfigured && !!userEmail;
+    if (!useAi) {
+      onParsed(parseLocally(text, todayKey()), t.quickLocalOnly);
+      setText('');
+      return;
+    }
+    setLoading(true);
     try {
       onParsed(await parseQuickEntry(text, settings.aiProvider, settings.language));
-      setText('');
     } catch (e) {
-      setError(`${t.quickError}${e instanceof Error && e.message ? `\n(${e.message})` : ''}`);
+      // AI not reachable (daily limit, offline, slow): fall back to the built-in recognition.
+      const reason = e instanceof Error && e.message ? e.message : '';
+      onParsed(parseLocally(text, todayKey()), `${t.quickFallback}${reason ? `\n(${reason})` : ''}`);
     } finally {
       setLoading(false);
+      setText('');
     }
   };
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
       <Text style={[styles.title, { color: c.text }]}>✨ {t.quickInput}</Text>
-      {!userEmail ? (
-        <Text style={{ color: c.muted }}>{t.aiNeedsLogin}</Text>
-      ) : (
-        <>
+      <>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -92,8 +97,7 @@ export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry) => voi
             />
             <Button label={t.quickFill} onPress={fill} loading={loading} disabled={!text.trim()} style={styles.flex} />
           </View>
-        </>
-      )}
+      </>
     </View>
   );
 }

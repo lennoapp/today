@@ -32,6 +32,7 @@ export function ItemForm({
   const [open, setOpen] = useState<Open>(null);
   const [error, setError] = useState<string | null>(null);
   const [aiFilled, setAiFilled] = useState(false);
+  const [aiNote, setAiNote] = useState<string | null>(null);
 
   const set = (patch: Partial<NewItem>) => setForm((f) => ({ ...f, ...patch }));
   const noTime = form.time === null;
@@ -48,7 +49,8 @@ export function ItemForm({
     onSave({ ...data, title: data.title.trim(), comment: data.comment.trim(), reminders });
   };
 
-  const applyAi = (p: ParsedEntry) => {
+  const applyAi = (p: ParsedEntry, note?: string) => {
+    setAiNote(note ?? null);
     setForm({ ...p });
     if (p.time) setLastTime(p.time);
     setOpen(null);
@@ -76,6 +78,7 @@ export function ItemForm({
         {aiFilled ? (
           <View style={[styles.aiBox, { backgroundColor: c.eventBg, borderColor: c.primary }]}>
             <Text style={{ color: c.text, fontWeight: '600' }}>{t.quickFilled}</Text>
+            {aiNote ? <Text style={{ color: c.muted, fontSize: 12 }}>{aiNote}</Text> : null}
             <View style={styles.row}>
               <Button label={`✓ ${t.quickAccept}`} onPress={() => save()} style={styles.flex} />
               <Button label={`✎ ${t.quickCorrect}`} variant="secondary" onPress={() => setAiFilled(false)} style={styles.flex} />

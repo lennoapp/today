@@ -10,12 +10,10 @@ import {
   loadItems,
   loadLastSync,
   loadSettings,
-  loadSummaries,
   saveConfirmedDate,
   saveItems,
   saveLastSync,
   saveSettings,
-  saveSummaries,
 } from './storage';
 import { supabase } from './supabase';
 import { syncItems } from './sync';
@@ -34,7 +32,6 @@ interface StoreValue {
   syncing: boolean;
   syncError: string | null;
   userEmail: string | null;
-  summaries: Record<string, string>;
   addItem: (item: NewItem) => Item;
   updateItem: (id: string, patch: Partial<NewItem>) => void;
   toggleDone: (id: string, dateKey: string) => void;
@@ -43,7 +40,6 @@ interface StoreValue {
   confirmToday: () => void;
   setSettings: (patch: Partial<Settings>) => void;
   syncNow: () => Promise<void>;
-  setSummary: (dateKey: string, text: string) => void;
   /** Plan notifications again, e.g. right after the permission was granted. */
   replanNotifications: () => void;
 }
@@ -59,7 +55,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [summaries, setSummaries] = useState<Record<string, string>>({});
   const [today, setToday] = useState(todayKey());
   const [planTick, setPlanTick] = useState(0);
   const itemsRef = useRef<Item[]>([]);
@@ -68,13 +63,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Load everything once.
   useEffect(() => {
     (async () => {
-      const [i, s, c, l, sm] = await Promise.all([loadItems(), loadSettings(), loadConfirmedDate(), loadLastSync(), loadSummaries()]);
+      const [i, s, c, l] = await Promise.all([loadItems(), loadSettings(), loadConfirmedDate(), loadLastSync()]);
       itemsRef.current = i;
       setAllItems(i);
       setSettingsState(s);
       setConfirmedDate(c);
       setLastSync(l);
-      setSummaries(sm);
       setReady(true);
     })();
   }, []);
@@ -194,14 +188,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const setSummary = useCallback((dateKey: string, text: string) => {
-    setSummaries((prev) => {
-      const next = { ...prev, [dateKey]: text };
-      saveSummaries(next);
-      return next;
-    });
-  }, []);
-
   const value = useMemo<StoreValue>(
     () => ({
       ready,
@@ -214,7 +200,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       syncing,
       syncError,
       userEmail,
-      summaries,
       addItem,
       updateItem,
       toggleDone,
@@ -223,10 +208,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       confirmToday,
       setSettings,
       syncNow,
-      setSummary,
       replanNotifications,
     }),
-    [ready, allItems, settings, confirmedDate, today, lastSync, syncing, syncError, userEmail, summaries, addItem, updateItem, toggleDone, deleteItem, deleteOccurrence, confirmToday, setSettings, syncNow, setSummary, replanNotifications],
+    [ready, allItems, settings, confirmedDate, today, lastSync, syncing, syncError, userEmail, addItem, updateItem, toggleDone, deleteItem, deleteOccurrence, confirmToday, setSettings, syncNow, replanNotifications],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
