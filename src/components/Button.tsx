@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../lib/theme';
 
 type Variant = 'primary' | 'secondary' | 'danger';
@@ -18,7 +18,7 @@ export function Button({
   big?: boolean;
   loading?: boolean;
   disabled?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }) {
   const c = useTheme();
   const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : c.card;

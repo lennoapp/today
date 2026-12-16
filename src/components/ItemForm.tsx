@@ -80,8 +80,8 @@ export function ItemForm({
             <Text style={{ color: c.text, fontWeight: '600' }}>{t.quickFilled}</Text>
             {aiNote ? <Text style={{ color: c.muted, fontSize: 12 }}>{aiNote}</Text> : null}
             <View style={styles.row}>
-              <Button label={`✓ ${t.quickAccept}`} onPress={() => save()} style={styles.flex} />
-              <Button label={`✎ ${t.quickCorrect}`} variant="secondary" onPress={() => setAiFilled(false)} style={styles.flex} />
+              <Button label={`✓ ${t.quickAccept}`} onPress={() => save()} style={[styles.flex, styles.small]} />
+              <Button label={`✎ ${t.quickCorrect}`} variant="secondary" onPress={() => setAiFilled(false)} style={[styles.flex, styles.small]} />
             </View>
           </View>
         ) : null}
@@ -176,7 +176,8 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   error: { marginTop: 12 },
   actions: { marginTop: 24, gap: 10 },
-  aiBox: { borderWidth: 1.5, borderRadius: 12, padding: 14, gap: 10, marginBottom: 8 },
+  aiBox: { borderWidth: 1.5, borderRadius: 12, padding: 10, gap: 8, marginBottom: 4 },
   row: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
+  small: { paddingVertical: 8 },
 });
