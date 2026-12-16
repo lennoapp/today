@@ -50,3 +50,13 @@ export function formatDateTime(ts: number, lang: Language): string {
   const date = lang === 'de' ? `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}` : `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   return `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Compact date for the header bar, e.g. "Di., 15. Dez." (year only if not the current one). */
+export function formatCompactDate(key: string, lang: Language): string {
+  const s = strings[lang];
+  const d = fromKey(key);
+  const wd = s.weekdaysShort[weekdayIndex(key)];
+  const mon = s.months[d.getMonth()].slice(0, 3);
+  const year = d.getFullYear() === new Date().getFullYear() ? '' : ` ${d.getFullYear()}`;
+  return lang === 'de' ? `${wd}., ${d.getDate()}. ${mon}.${year}` : `${wd}, ${mon} ${d.getDate()}${year}`;
+}

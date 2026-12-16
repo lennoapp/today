@@ -1,4 +1,5 @@
-// Supabase Edge Function "ai": turns a quick entry (typed or spoken) into form fields.
+// Supabase Edge Function "ai": turns a quick entry (typed or spoken) into form fields,
+// or splits a sentence into several todos for the ToDo list.
 // The API keys live here as secrets, never in the app.
 //
 // Secrets (supabase secrets set ...):
@@ -24,6 +25,15 @@ interface Task {
   schema: Record<string, unknown>;
 }
 
+const TODOS_SCHEMA = {
+  type: 'object',
+  properties: {
+    items: { type: 'array', items: { type: 'string' }, description: 'One short todo per entry' },
+  },
+  required: ['items'],
+  additionalProperties: false,
+};
+
 const PARSE_SCHEMA = {
   type: 'object',
   properties: {
@@ -36,8 +46,13 @@ const PARSE_SCHEMA = {
       items: { type: 'string', enum: ['dayBefore', 'h3', 'h1', 'min30'] },
     },
     repeat: { type: 'string', enum: ['none', 'daily', 'weekly', 'monthly', 'yearly'] },
+    category: {
+      type: 'string',
+      enum: ['work', 'private', 'health', 'shopping', 'birthday', 'sport', 'other', 'none'],
+      description: 'Kind of entry',
+    },
   },
-  required: ['title', 'comment', 'date', 'time', 'reminders', 'repeat'],
+  required: ['title', 'comment', 'date', 'time', 'reminders', 'repeat', 'category'],
   additionalProperties: false,
 };
 
@@ -57,9 +72,24 @@ function buildTask(body: Record<string, unknown>): Task {
         `If no time is mentioned, leave time empty (a general todo). Times are 24h HH:MM. ` +
         `reminders only when the user asks for one: dayBefore = "a day before", h3 = 3 hours, h1 = 1 hour, min30 = 30 minutes. ` +
         `repeat only when the note says it repeats (e.g. "jeden Montag" = weekly starting next Monday). ` +
+        `category: work (job, meetings, office), private (family, friends, home, appointments not covered elsewhere), ` +
+        `health (doctor, dentist, therapy, pharmacy), shopping (buying things, groceries), birthday (birthdays, anniversaries), ` +
+        `sport (training, gym, running, matches), other (fits nothing else), none (unclear). ` +
         `Write title and comment in ${lang}. Keep the title short; put any extra details into comment.`,
       user: text,
       schema: PARSE_SCHEMA,
+    };
+  }
+  if (body.action === 'todos') {
+    const text = String(body.text ?? '').slice(0, 2000);
+    return {
+      system:
+        `You split a note from a to-do list app into separate, short to-do items. ` +
+        `Each item is one task in ${lang}, starting with a capital letter, without dates or numbering. ` +
+        `Example: "Milch, Brot und Batterien kaufen, Oma anrufen" -> ["Milch kaufen", "Brot kaufen", "Batterien kaufen", "Oma anrufen"]. ` +
+        `If the note is a single task, return just that one item.`,
+      user: text,
+      schema: TODOS_SCHEMA,
     };
   }
   throw new Error('Unknown action');

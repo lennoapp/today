@@ -6,7 +6,7 @@ const today = '2026-12-16'; // Wednesday
 
 test('German examples', () => {
   assert.deepEqual(parseLocally('Zahnarzt morgen 15 Uhr, 1h vorher erinnern', today), {
-    title: 'Zahnarzt', comment: '', date: '2026-12-17', time: '15:00', reminders: ['h1'], repeat: 'none',
+    title: 'Zahnarzt', comment: '', date: '2026-12-17', time: '15:00', reminders: ['h1'], repeat: 'none', category: 'health',
   });
   const a = parseLocally('Einkaufen', today);
   assert.equal(a.title, 'Einkaufen');

@@ -1,54 +1,26 @@
-import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { parseQuickEntry, type ParsedEntry } from '../lib/ai';
 import { todayKey } from '../lib/date';
 import { parseLocally } from '../lib/localParse';
-import { localeOf } from '../lib/i18n';
 import { useStore } from '../lib/store';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { useTheme } from '../lib/theme';
+import { useSpeechInput } from '../lib/useSpeechInput';
 
 /** Write or speak a sentence, the AI fills in the form. */
 export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry, note?: string) => void }) {
   const { t, settings, userEmail } = useStore();
   const c = useTheme();
   const [text, setText] = useState('');
-  const [listening, setListening] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useSpeechRecognitionEvent('start', () => setListening(true));
-  useSpeechRecognitionEvent('end', () => setListening(false));
-  useSpeechRecognitionEvent('result', (e) => {
-    const transcript = e.results[0]?.transcript;
-    if (transcript) setText(transcript);
-  });
-  useSpeechRecognitionEvent('error', (e) => {
-    setListening(false);
-    if (e.error !== 'aborted' && e.error !== 'no-speech') setError(e.message || t.speechUnavailable);
-  });
-
-  const toggleSpeech = async () => {
+  const speech = useSpeechInput(settings.language, setText, setError, t.speechUnavailable);
+  const listening = speech.listening;
+  const toggleSpeech = () => {
     setError(null);
-    if (listening) {
-      ExpoSpeechRecognitionModule.stop();
-      return;
-    }
-    try {
-      if (!ExpoSpeechRecognitionModule.isRecognitionAvailable()) {
-        setError(t.speechUnavailable);
-        return;
-      }
-      const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-      if (!perm.granted) {
-        setError(t.speechUnavailable);
-        return;
-      }
-      ExpoSpeechRecognitionModule.start({ lang: localeOf(settings.language), interimResults: true, continuous: false });
-    } catch {
-      setError(t.speechUnavailable);
-    }
+    speech.toggle();
   };
 
   const fill = async () => {
@@ -109,7 +81,7 @@ export function QuickInput({ onParsed }: { onParsed: (entry: ParsedEntry, note?:
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: 12, padding: 8, gap: 6, marginBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  input: { flex: 1, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15 },
+  input: { flex: 1, minWidth: 0, width: 0, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, fontSize: 15 },
   icon: { width: 40, height: 40, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontSize: 18 },
 });

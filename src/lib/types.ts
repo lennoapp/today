@@ -1,3 +1,5 @@
+import type { CategoryKey } from './categories';
+
 export type ReminderKey = 'dayBefore' | 'min30' | 'h1' | 'h3';
 export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type Language = 'de' | 'en';
@@ -14,6 +16,8 @@ export interface Item {
   time: string | null;
   reminders: ReminderKey[];
   repeat: Repeat;
+  /** Optional category; decides the colour of the entry */
+  category?: CategoryKey;
   /** Dates (YYYY-MM-DD) on which this item was checked off */
   doneDates: string[];
   /** Dates of a recurring series that were deleted individually */

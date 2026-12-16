@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DateNav } from '../components/DateNav';
+import { accentOf } from '../lib/categories';
 import { SwipeNav } from '../components/SwipeNav';
 import { addDays, fromKey, isValidKey, startOfWeek, todayKey } from '../lib/date';
 import { formatShortDate, formatTime, isoWeek } from '../lib/format';
@@ -23,6 +24,7 @@ export default function WeekScreen() {
   return (
     <View style={{ flex: 1 }}>
       <DateNav
+        title={t.week}
         label={label}
         onPrev={() => router.setParams({ date: addDays(start, -7) })}
         onNext={() => router.setParams({ date: addDays(start, 7) })}
@@ -45,9 +47,9 @@ export default function WeekScreen() {
               <View style={styles.lines}>
                 {occ.length === 0 ? <Text style={{ color: c.muted }}>{t.emptyShort}</Text> : null}
                 {occ.map((o) => {
-                  const color = o.done ? c.done : o.item.time === null ? c.todo : c.event;
+                  const color = o.done ? c.done : accentOf(o.item, c);
                   return (
-                    <Text key={o.item.id} numberOfLines={1} style={[styles.line, { color: o.done ? c.done : c.text }, o.done && styles.strike]}>
+                    <Text key={o.item.id} numberOfLines={1} style={[styles.line, { color: o.done ? c.done : c.text }]}>
                       <Text style={{ color, fontWeight: '700' }}>{o.item.time ? formatTime(o.item.time, settings.language) : '●'}</Text>
                       {'  '}
                       {o.item.title}

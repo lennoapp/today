@@ -1,4 +1,5 @@
 import { addDays, addMonths, fromKey, pad } from './date';
+import { guessCategory, type CategoryKey } from './categories';
 import type { ReminderKey, Repeat } from './types';
 
 /** Same shape as the AI result. */
@@ -9,6 +10,7 @@ export interface LocalParsed {
   time: string | null;
   reminders: ReminderKey[];
   repeat: Repeat;
+  category?: CategoryKey;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -146,6 +148,16 @@ export function parseLocally(input: string, today: string): LocalParsed {
     // "1 h vorher" without a time makes no sense; keep "Tag vorher" only.
     for (let i = reminders.length - 1; i >= 0; i--) if (reminders[i] !== 'dayBefore') reminders.splice(i, 1);
   }
-  return { title, comment, date, time, reminders: [...new Set(reminders)], repeat };
+  const category = guessCategory(input);
+  return { title, comment, date, time, reminders: [...new Set(reminders)], repeat, ...(category ? { category } : {}) };
 }
 
+
+/** Offline split of a todo sentence: commas, line breaks, "und"/"and", semicolons. */
+export function splitTodosLocally(input: string): string[] {
+  return input
+    .split(/[\n,;]+|\s+(?:und|and|sowie|&)\s+/i)
+    .map((s) => s.trim().replace(/[.!]+$/, ''))
+    .filter(Boolean)
+    .map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+}

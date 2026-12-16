@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import type { ParsedEntry } from '../lib/ai';
+import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_KEYS } from '../lib/categories';
 import { formatLongDate, formatTime } from '../lib/format';
 import { useStore, type NewItem } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -12,7 +13,7 @@ import { Chip } from './Chip';
 import { QuickInput } from './QuickInput';
 import { TimePicker } from './TimePicker';
 
-type Open = 'date' | 'time' | null;
+type Open = 'date' | 'time' | 'category' | null;
 
 export function ItemForm({
   initial,
@@ -58,13 +59,14 @@ export function ItemForm({
     setAiFilled(true);
   };
 
-  const field = (label: string, value: string, which: Exclude<Open, null>, disabled?: boolean) => (
+  const field = (label: string, value: string, which: Exclude<Open, null>, disabled?: boolean, color?: string) => (
     <Pressable
       disabled={disabled}
       onPress={() => setOpen(open === which ? null : which)}
       style={[styles.field, { borderColor: open === which ? c.primary : c.border, backgroundColor: c.card, opacity: disabled ? 0.5 : 1 }]}
     >
       <Text style={[styles.fieldLabel, { color: c.muted }]}>{label}</Text>
+      {color ? <View style={[styles.dot, { backgroundColor: color, borderColor: color }]} /> : null}
       <Text style={[styles.fieldValue, { color: c.text }]}>{value}</Text>
       <Text style={{ color: c.muted }}>{open === which ? '▲' : '▼'}</Text>
     </Pressable>
@@ -77,12 +79,22 @@ export function ItemForm({
 
         {aiFilled ? (
           <View style={[styles.aiBox, { backgroundColor: c.eventBg, borderColor: c.primary }]}>
-            <Text style={{ color: c.text, fontWeight: '600' }}>{t.quickFilled}</Text>
-            {aiNote ? <Text style={{ color: c.muted, fontSize: 12 }}>{aiNote}</Text> : null}
             <View style={styles.row}>
-              <Button label={`✓ ${t.quickAccept}`} onPress={() => save()} style={[styles.flex, styles.small]} />
-              <Button label={`✎ ${t.quickCorrect}`} variant="secondary" onPress={() => setAiFilled(false)} style={[styles.flex, styles.small]} />
+              <Text style={[styles.aiText, { color: c.text }]} numberOfLines={2}>
+                ✨ {t.quickFilledShort}
+              </Text>
+              <Pressable onPress={() => save()} style={[styles.aiBtn, { backgroundColor: c.primary }]} accessibilityLabel={t.quickAccept}>
+                <Text style={[styles.aiBtnText, { color: c.primaryText }]}>✓ {t.quickAcceptShort}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setAiFilled(false)}
+                style={[styles.aiBtn, { borderWidth: 1, borderColor: c.border, backgroundColor: c.card }]}
+                accessibilityLabel={t.quickCorrect}
+              >
+                <Text style={[styles.aiBtnText, { color: c.text }]}>✎</Text>
+              </Pressable>
             </View>
+            {aiNote ? <Text style={{ color: c.muted, fontSize: 11 }} numberOfLines={3}>{aiNote}</Text> : null}
           </View>
         ) : null}
 
@@ -104,6 +116,31 @@ export function ItemForm({
           multiline
           style={[styles.input, styles.multiline, { color: c.text, borderColor: c.border, backgroundColor: c.card }]}
         />
+
+        {field(
+          t.category,
+          form.category ? `${CATEGORY_ICONS[form.category]} ${t.categories[form.category]}` : t.categoryNone,
+          'category',
+          false,
+          form.category ? CATEGORY_COLORS[form.category] : undefined,
+        )}
+        {open === 'category' ? (
+          <View style={[styles.dropdown, { borderColor: c.border, backgroundColor: c.card }]}>
+            {[undefined, ...CATEGORY_KEYS].map((k) => (
+              <Pressable
+                key={k ?? 'none'}
+                onPress={() => {
+                  set({ category: k });
+                  setOpen(null);
+                }}
+                style={[styles.option, form.category === k && { backgroundColor: c.eventBg }]}
+              >
+                <View style={[styles.dot, { backgroundColor: k ? CATEGORY_COLORS[k] : 'transparent', borderColor: k ? CATEGORY_COLORS[k] : c.muted }]} />
+                <Text style={{ color: c.text, fontSize: 15 }}>{k ? `${CATEGORY_ICONS[k]} ${t.categories[k]}` : t.categoryNone}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         {field(t.date, formatLongDate(form.date, settings.language), 'date')}
         {open === 'date' ? (
@@ -176,8 +213,12 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   error: { marginTop: 12 },
   actions: { marginTop: 24, gap: 10 },
-  aiBox: { borderWidth: 1.5, borderRadius: 12, padding: 10, gap: 8, marginBottom: 4 },
-  row: { flexDirection: 'row', gap: 8 },
-  flex: { flex: 1 },
-  small: { paddingVertical: 8 },
+  aiBox: { borderWidth: 1, borderRadius: 10, paddingVertical: 6, paddingHorizontal: 8, gap: 4, marginBottom: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  aiText: { flex: 1, fontSize: 13, fontWeight: '600' },
+  aiBtn: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 },
+  aiBtnText: { fontSize: 13, fontWeight: '700' },
+  dropdown: { borderWidth: 1, borderRadius: 10, marginTop: 6, paddingVertical: 4 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
 });

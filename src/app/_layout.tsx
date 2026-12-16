@@ -14,11 +14,11 @@ function MenuContent(props: DrawerContentComponentProps) {
   const { t } = useStore();
   const c = useTheme();
   const path = usePathname();
-  const go = (href: '/add' | '/day' | '/week' | '/month' | '/settings') => {
+  const go = (href: '/add' | '/todo' | '/day' | '/week' | '/month' | '/settings') => {
     props.navigation.closeDrawer();
     router.navigate(href);
   };
-  const item = (href: '/day' | '/week' | '/month' | '/settings', icon: string, label: string) => {
+  const item = (href: '/todo' | '/day' | '/week' | '/month' | '/settings', icon: string, label: string) => {
     const active = path.startsWith(href);
     return (
       <Pressable key={href} onPress={() => go(href)} style={[styles.item, active && { backgroundColor: c.eventBg }]}>
@@ -34,6 +34,7 @@ function MenuContent(props: DrawerContentComponentProps) {
         <Text style={[styles.addText, { color: c.primaryText }]}>＋ {t.add}</Text>
       </Pressable>
       <View style={[styles.sep, { backgroundColor: c.border }]} />
+      {item('/todo', '✅', t.todoList)}
       {item('/day', '📅', t.day)}
       {item('/week', '🗓', t.week)}
       {item('/month', '📆', t.month)}
@@ -80,9 +81,10 @@ function AppDrawer() {
     >
       <Drawer.Screen name="index" options={{ title: t.day, drawerItemStyle: { display: 'none' } }} />
       <Drawer.Screen name="add" options={{ title: t.add }} />
-      <Drawer.Screen name="day" options={{ title: t.day }} />
-      <Drawer.Screen name="week" options={{ title: t.week }} />
-      <Drawer.Screen name="month" options={{ title: t.month }} />
+      <Drawer.Screen name="day" options={{ title: t.day, headerShown: false }} />
+      <Drawer.Screen name="todo" options={{ title: t.todoList }} />
+      <Drawer.Screen name="week" options={{ title: t.week, headerShown: false }} />
+      <Drawer.Screen name="month" options={{ title: t.month, headerShown: false }} />
       <Drawer.Screen name="settings" options={{ title: t.settings }} />
       <Drawer.Screen name="edit/[id]" options={{ title: t.edit }} />
     </Drawer>

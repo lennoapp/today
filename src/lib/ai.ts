@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import type { AiProvider, Language, ReminderKey, Repeat } from './types';
 import { REMINDER_KEYS, REPEATS } from './types';
 import { isValidKey, isValidTime } from './date';
+import { isCategory, type CategoryKey } from './categories';
 
 /** Fields the AI fills in from a quick entry. */
 export interface ParsedEntry {
@@ -11,6 +12,7 @@ export interface ParsedEntry {
   time: string | null;
   reminders: ReminderKey[];
   repeat: Repeat;
+  category?: CategoryKey;
 }
 
 async function callAi<T>(body: Record<string, unknown>): Promise<T> {
@@ -59,5 +61,14 @@ export async function parseQuickEntry(text: string, provider: AiProvider, lang: 
     time: isValidTime(raw.time) ? raw.time : null,
     reminders: Array.isArray(raw.reminders) ? raw.reminders.filter((r): r is ReminderKey => REMINDER_KEYS.includes(r as ReminderKey)) : [],
     repeat: REPEATS.includes(raw.repeat as Repeat) ? (raw.repeat as Repeat) : 'none',
+    ...(isCategory(raw.category) ? { category: raw.category } : {}),
   };
+}
+
+/** Split a sentence like "Milch, Brot und Batterien kaufen" into separate todos. */
+export async function parseTodoList(text: string, provider: AiProvider, lang: Language): Promise<string[]> {
+  const raw = await callAi<{ items?: unknown }>({ action: 'todos', provider, lang, text, ...nowParts() });
+  const list = Array.isArray(raw.items) ? raw.items.filter((x): x is string => typeof x === 'string' && !!x.trim()).map((x) => x.trim()) : [];
+  if (list.length === 0) throw new Error('Empty response');
+  return list.slice(0, 50);
 }

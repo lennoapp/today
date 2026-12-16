@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { accentOf, tintOf } from '../lib/categories';
 import { formatTime } from '../lib/format';
 import { useStore } from '../lib/store';
 import { useTheme } from '../lib/theme';
@@ -7,21 +8,22 @@ import type { Occurrence } from '../lib/types';
 
 /**
  * One entry in the day view.
- * Tap = edit, tick = done (greyed out, stays in place), long press = delete.
+ * Tap = edit, tick = done (greyed out, stays in place), long press = actions (copy, delete).
  * (Horizontal swipes change the day, see SwipeNav.)
  */
-export function ItemRow({ occ, onDelete }: { occ: Occurrence; onDelete: (occ: Occurrence) => void }) {
+export function ItemRow({ occ, onLongPress }: { occ: Occurrence; onLongPress: (occ: Occurrence) => void }) {
   const { toggleDone, settings } = useStore();
   const c = useTheme();
   const { item, done, date } = occ;
   const isTodo = item.time === null;
-  const accent = done ? c.done : isTodo ? c.todo : c.event;
-  const bg = done ? c.doneBg : isTodo ? c.todoBg : c.card;
+  // Category colour for the bar; done entries turn grey (no strike-through).
+  const accent = done ? c.done : accentOf(item, c);
+  const bg = done ? c.doneBg : isTodo ? tintOf(item, c) : c.card;
 
   return (
     <Pressable
       onPress={() => router.push({ pathname: '/edit/[id]', params: { id: item.id, date } })}
-      onLongPress={() => onDelete(occ)}
+      onLongPress={() => onLongPress(occ)}
       delayLongPress={450}
       style={[styles.row, { backgroundColor: bg, borderLeftColor: accent, borderColor: c.border }]}
     >
@@ -29,7 +31,7 @@ export function ItemRow({ occ, onDelete }: { occ: Occurrence; onDelete: (occ: Oc
         <Text style={[styles.time, { color: accent }]}>{item.time ? formatTime(item.time, settings.language) : '•'}</Text>
       </View>
       <View style={styles.body}>
-        <Text style={[styles.title, { color: done ? c.done : c.text }, done && styles.strike]} numberOfLines={2}>
+        <Text style={[styles.title, { color: done ? c.done : c.text }]} numberOfLines={2}>
           {item.title}
           {item.repeat !== 'none' ? '  ↻' : ''}
         </Text>
@@ -66,7 +68,6 @@ const styles = StyleSheet.create({
   time: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   body: { flex: 1, paddingRight: 8 },
   title: { fontSize: 16, fontWeight: '500' },
-  strike: { textDecorationLine: 'line-through' },
   comment: { fontSize: 13, marginTop: 2 },
   check: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   checkMark: { color: '#fff', fontWeight: '800', fontSize: 14 },

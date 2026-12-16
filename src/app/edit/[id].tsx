@@ -25,7 +25,7 @@ export default function EditScreen() {
     <>
       <ItemForm
         key={item.id}
-        initial={{ title: item.title, comment: item.comment, date: item.date, time: item.time, reminders: item.reminders, repeat: item.repeat }}
+        initial={{ title: item.title, comment: item.comment, date: item.date, time: item.time, reminders: item.reminders, repeat: item.repeat, category: item.category }}
         onSave={(data) => {
           updateItem(item.id, data);
           backToDay(item.repeat === 'none' ? data.date : date ?? data.date);

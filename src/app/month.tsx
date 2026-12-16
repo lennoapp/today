@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DateNav } from '../components/DateNav';
+import { accentOf, tintOf } from '../lib/categories';
 import { SwipeNav } from '../components/SwipeNav';
 import { addDays, addMonths, daysInMonth, fromKey, isValidKey, startOfMonth, todayKey } from '../lib/date';
 import { formatMonthYear, formatTime } from '../lib/format';
@@ -31,6 +32,7 @@ export default function MonthScreen() {
   return (
     <View style={{ flex: 1 }}>
       <DateNav
+        title={t.month}
         label={formatMonthYear(month, settings.language)}
         onPrev={() => router.setParams({ date: addMonths(month, -1) })}
         onNext={() => router.setParams({ date: addMonths(month, 1) })}
@@ -64,7 +66,7 @@ export default function MonthScreen() {
                     numberOfLines={2}
                     style={[
                       styles.mini,
-                      { backgroundColor: o.done ? c.doneBg : o.item.time === null ? c.todoBg : c.eventBg, color: o.done ? c.done : o.item.time === null ? c.todo : c.event },
+                      { backgroundColor: o.done ? c.doneBg : o.item.category ? tintOf(o.item, c) : o.item.time === null ? c.todoBg : c.eventBg, color: o.done ? c.done : accentOf(o.item, c) },
                     ]}
                   >
                     {o.item.time ? `${formatTime(o.item.time, settings.language)} ` : ''}
