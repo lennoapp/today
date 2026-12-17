@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import type { ParsedEntry } from '../lib/ai';
 import { CATEGORY_COLORS, CATEGORY_ICONS, CATEGORY_KEYS } from '../lib/categories';
+import { DURATIONS, endTimeOf, formatDuration, overlaps } from '../lib/duration';
 import { formatLongDate, formatTime } from '../lib/format';
+import { occurrencesOn } from '../lib/recurrence';
 import { useStore, type NewItem } from '../lib/store';
 import { useTheme } from '../lib/theme';
 import { REMINDER_KEYS, REPEATS, type ReminderKey } from '../lib/types';
@@ -20,13 +22,16 @@ export function ItemForm({
   onSave,
   onDelete,
   showQuickInput,
+  editingId,
 }: {
   initial: NewItem;
   onSave: (data: NewItem) => void;
   onDelete?: () => void;
   showQuickInput?: boolean;
+  /** Id of the edited entry, so it does not collide with itself */
+  editingId?: string;
 }) {
-  const { t, settings } = useStore();
+  const { t, settings, items } = useStore();
   const c = useTheme();
   const [form, setForm] = useState<NewItem>(initial);
   const [lastTime, setLastTime] = useState(initial.time ?? '09:00');
@@ -37,6 +42,11 @@ export function ItemForm({
 
   const set = (patch: Partial<NewItem>) => setForm((f) => ({ ...f, ...patch }));
   const noTime = form.time === null;
+  const [showDuration, setShowDuration] = useState(!!initial.duration);
+  const endTime = endTimeOf(form);
+  const clashes = noTime
+    ? []
+    : occurrencesOn(items, form.date).filter((o) => o.item.id !== editingId && !o.done && overlaps(form, o.item));
 
   const toggleReminder = (r: ReminderKey) =>
     set({ reminders: form.reminders.includes(r) ? form.reminders.filter((x) => x !== r) : [...form.reminders, r] });
@@ -47,12 +57,14 @@ export function ItemForm({
       return;
     }
     const reminders = data.time === null ? data.reminders.filter((r) => r === 'dayBefore') : data.reminders;
-    onSave({ ...data, title: data.title.trim(), comment: data.comment.trim(), reminders });
+    const duration = data.time !== null && data.duration ? data.duration : undefined;
+    onSave({ ...data, title: data.title.trim(), comment: data.comment.trim(), reminders, duration });
   };
 
   const applyAi = (p: ParsedEntry, note?: string) => {
     setAiNote(note ?? null);
     setForm({ ...p });
+    setShowDuration(!!p.duration);
     if (p.time) setLastTime(p.time);
     setOpen(null);
     setError(null);
@@ -175,6 +187,46 @@ export function ItemForm({
         {field(t.time, form.time ? formatTime(form.time, settings.language) : t.noTime, 'time', noTime)}
         {open === 'time' && form.time ? <TimePicker value={form.time} onChange={(time) => set({ time })} /> : null}
 
+        {!noTime && !showDuration ? (
+          <Pressable onPress={() => setShowDuration(true)} style={styles.addDuration} hitSlop={6}>
+            <Text style={{ color: c.primary, fontWeight: '600' }}>{t.addDuration}</Text>
+          </Pressable>
+        ) : null}
+        {!noTime && showDuration ? (
+          <>
+            <Text style={[styles.label, { color: c.muted }]}>
+              {t.duration}
+              {endTime && form.time ? `  (${formatTime(form.time, settings.language)}–${formatTime(endTime, settings.language)})` : ''}
+            </Text>
+            <View style={styles.chips}>
+              {DURATIONS.map((d) => (
+                <Chip key={d} label={formatDuration(d, settings.language)} selected={form.duration === d} onPress={() => set({ duration: d })} />
+              ))}
+              <Chip
+                label={`✕ ${t.removeDuration}`}
+                selected={false}
+                onPress={() => {
+                  set({ duration: undefined });
+                  setShowDuration(false);
+                }}
+              />
+            </View>
+          </>
+        ) : null}
+        {clashes.length > 0 ? (
+          <View style={[styles.warn, { borderColor: c.confirmBorder, backgroundColor: c.confirmBg }]}>
+            <Text style={{ color: c.text, fontSize: 13 }}>
+              ⚠ {t.overlapWarning}{' '}
+              {clashes
+                .map((o) => {
+                  const e = endTimeOf(o.item);
+                  return `${o.item.title} (${formatTime(o.item.time!, settings.language)}${e ? '–' + formatTime(e, settings.language) : ''})`;
+                })
+                .join(', ')}
+            </Text>
+          </View>
+        ) : null}
+
         <Text style={[styles.label, { color: c.muted }]}>{t.reminder}</Text>
         <View style={styles.chips}>
           {REMINDER_KEYS.filter((r) => !noTime || r === 'dayBefore').map((r) => (
@@ -220,5 +272,7 @@ const styles = StyleSheet.create({
   aiBtnText: { fontSize: 13, fontWeight: '700' },
   dropdown: { borderWidth: 1, borderRadius: 10, marginTop: 6, paddingVertical: 4 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
+  addDuration: { marginTop: 10, alignSelf: 'flex-start', paddingVertical: 4 },
+  warn: { borderWidth: 1, borderRadius: 10, padding: 10, marginTop: 12 },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5 },
 });

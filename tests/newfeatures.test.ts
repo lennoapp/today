@@ -49,3 +49,36 @@ test('offline todo split and category guess', () => {
   assert.equal(guessCategory('Irgendwas'), undefined);
   assert.equal(parseLocally('Training morgen 18 Uhr', '2026-12-16').category, 'sport');
 });
+
+import { endTimeOf, overlappingIds, overlaps } from '../src/lib/duration';
+import { planNotifications } from '../src/lib/notificationPlan';
+
+test('duration, end time and overlaps', () => {
+  assert.equal(endTimeOf({ time: '18:30', duration: 60 }), '19:30');
+  assert.equal(endTimeOf({ time: '18:30' }), null);
+  assert.ok(overlaps({ time: '18:30', duration: 60 }, { time: '19:00' }));
+  assert.ok(!overlaps({ time: '18:30', duration: 30 }, { time: '19:00', duration: 30 }));
+  assert.ok(overlaps({ time: '10:00' }, { time: '10:00' }));
+  assert.ok(!overlaps({ time: '10:00' }, { time: '10:30' }));
+  const a = item({ time: '18:30', duration: 60 });
+  const b = item({ time: '19:00' });
+  const c = item({ time: '21:00' });
+  const ids = overlappingIds([a, b, c].map((i) => ({ item: i, date: '2026-12-16', done: false })));
+  assert.deepEqual([...ids].sort(), [a.id, b.id].sort());
+});
+
+test('local parser reads a time range as duration', () => {
+  const p = parseLocally('Training morgen von 18 bis 19:30 Uhr', '2026-12-16');
+  assert.equal(p.time, '18:00');
+  assert.equal(p.duration, 90);
+  assert.equal(p.title, 'Training');
+  assert.equal(parseLocally('Zahnarzt morgen 15 Uhr', '2026-12-16').duration, undefined);
+});
+
+test('morning summary time is configurable', () => {
+  const now = new Date(2026, 11, 15, 6, 0);
+  const plan = planNotifications([], null, now, 'de', '07:30');
+  assert.ok(plan.some((p) => p.id === 'daily-2026-12-15-0730' && p.kind === 'summary'));
+  assert.ok(plan.some((p) => p.id === 'daily-2026-12-15-0800' && p.kind === 'daily'));
+  assert.ok(!plan.some((p) => p.id === 'daily-2026-12-15-0900' && p.kind === 'summary'));
+});

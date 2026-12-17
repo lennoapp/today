@@ -11,6 +11,7 @@ export interface LocalParsed {
   reminders: ReminderKey[];
   repeat: Repeat;
   category?: CategoryKey;
+  duration?: number;
 }
 
 const WEEKDAYS: Record<string, number> = {
@@ -39,6 +40,14 @@ function nextWeekday(today: string, wd: number, allowToday: boolean): string {
  */
 export function parseLocally(input: string, today: string): LocalParsed {
   let text = ` ${input.trim()} `;
+  // "von 18 bis 19:30 Uhr" / "18-19 Uhr" / "18:00 bis 19:00": keep the start, remember the end.
+  let endTime: string | null = null;
+  const range = /(?:\bvon\s+|\bfrom\s+)?\b(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr\s*)?(?:bis|until|to|-|–)\s*(\d{1,2})(?:[:.](\d{2}))?\s*(uhr|h|am|pm)?(?!\.\d)/i;
+  const rm = text.match(range);
+  if (rm && Number(rm[1]) < 24 && Number(rm[3]) < 24 && Number(rm[3]) >= Number(rm[1]) && (rm[2] || rm[4] || rm[5])) {
+    endTime = `${pad(Number(rm[3]))}:${rm[4] ?? '00'}`;
+    text = text.replace(range, ` ${rm[1]}${rm[2] ? ':' + rm[2] : ''} Uhr `);
+  }
   const lower = () => text.toLowerCase();
   const cut = (re: RegExp) => {
     text = text.replace(re, ' ');
@@ -149,7 +158,14 @@ export function parseLocally(input: string, today: string): LocalParsed {
     for (let i = reminders.length - 1; i >= 0; i--) if (reminders[i] !== 'dayBefore') reminders.splice(i, 1);
   }
   const category = guessCategory(input);
-  return { title, comment, date, time, reminders: [...new Set(reminders)], repeat, ...(category ? { category } : {}) };
+  let duration: number | undefined;
+  if (time && endTime) {
+    const [h1, m1] = time.split(':').map(Number);
+    const [h2, m2] = endTime.split(':').map(Number);
+    const d = h2 * 60 + m2 - (h1 * 60 + m1);
+    if (d > 0) duration = d;
+  }
+  return { title, comment, date, time, reminders: [...new Set(reminders)], repeat, ...(category ? { category } : {}), ...(duration ? { duration } : {}) };
 }
 
 

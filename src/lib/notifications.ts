@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { planNotifications } from './notificationPlan';
-import type { Item, Language } from './types';
+import type { Item, Language, Settings } from './types';
 
 export const CHANNEL_ID = 'daily';
 const isNative = Platform.OS === 'android' || Platform.OS === 'ios';
@@ -50,11 +50,11 @@ export async function requestExactAlarms(): Promise<void> {
 }
 
 /** Replace every scheduled notification with a fresh plan. */
-export async function rescheduleAll(items: Item[], confirmedDate: string | null, lang: Language): Promise<void> {
+export async function rescheduleAll(items: Item[], confirmedDate: string | null, settings: Settings): Promise<void> {
   if (!isNative) return;
   await initNotifications();
   if (!(await hasNotificationPermission())) return;
-  const plan = planNotifications(items, confirmedDate, new Date(), lang);
+  const plan = planNotifications(items, confirmedDate, new Date(), settings.language, settings.summaryTime);
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const n of plan) {
     await Notifications.scheduleNotificationAsync({

@@ -13,6 +13,7 @@ export interface ParsedEntry {
   reminders: ReminderKey[];
   repeat: Repeat;
   category?: CategoryKey;
+  duration?: number;
 }
 
 async function callAi<T>(body: Record<string, unknown>): Promise<T> {
@@ -50,9 +51,11 @@ function nowParts() {
   };
 }
 
+const validDuration = (v: unknown): v is number => typeof v === 'number' && v > 0 && v <= 24 * 60;
+
 /** Turn free text like "Zahnarzt morgen 15 Uhr" into form fields. */
 export async function parseQuickEntry(text: string, provider: AiProvider, lang: Language): Promise<ParsedEntry> {
-  const raw = await callAi<Partial<ParsedEntry>>({ action: 'parse', provider, lang, text, ...nowParts() });
+  const raw = await callAi<Partial<ParsedEntry> & { durationMinutes?: unknown }>({ action: 'parse', provider, lang, text, ...nowParts() });
   const { today } = nowParts();
   return {
     title: typeof raw.title === 'string' && raw.title.trim() ? raw.title.trim() : text.trim(),
@@ -62,6 +65,7 @@ export async function parseQuickEntry(text: string, provider: AiProvider, lang: 
     reminders: Array.isArray(raw.reminders) ? raw.reminders.filter((r): r is ReminderKey => REMINDER_KEYS.includes(r as ReminderKey)) : [],
     repeat: REPEATS.includes(raw.repeat as Repeat) ? (raw.repeat as Repeat) : 'none',
     ...(isCategory(raw.category) ? { category: raw.category } : {}),
+    ...(validDuration(raw.durationMinutes) && isValidTime(raw.time) ? { duration: Math.round(raw.durationMinutes) } : {}),
   };
 }
 

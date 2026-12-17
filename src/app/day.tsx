@@ -9,6 +9,7 @@ import { ItemActions } from '../components/ItemActions';
 import { ItemRow } from '../components/ItemRow';
 import { SwipeNav } from '../components/SwipeNav';
 import { addDays, isValidKey, todayKey } from '../lib/date';
+import { overlappingIds } from '../lib/duration';
 import { formatCompactDate } from '../lib/format';
 import { occurrencesOn } from '../lib/recurrence';
 import { useStore } from '../lib/store';
@@ -39,6 +40,7 @@ export default function DayScreen() {
   const [actionsFor, setActionsFor] = useState<Occurrence | null>(null);
   const occ = useMemo(() => occurrencesOn(items, date), [items, date]);
   const todos = occ.filter((o) => o.item.time === null);
+  const clash = useMemo(() => overlappingIds(occ), [occ]);
   const timed = occ.filter((o) => o.item.time !== null);
   const setDate = (d: string) => router.setParams({ date: d });
   const isToday = date === todayKey();
@@ -72,7 +74,7 @@ export default function DayScreen() {
             <Text style={[styles.section, todos.length > 0 && styles.sectionGap, { color: c.event }]}>{t.appointments}</Text>
             {timed.map((o) => (
               <View key={o.item.id} style={styles.gap}>
-                <ItemRow occ={o} onLongPress={setActionsFor} />
+                <ItemRow occ={o} onLongPress={setActionsFor} overlap={clash.has(o.item.id)} />
               </View>
             ))}
           </>

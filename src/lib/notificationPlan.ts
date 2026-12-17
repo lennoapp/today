@@ -1,4 +1,4 @@
-import { addDays, at, toKey } from './date';
+import { addDays, at, isValidTime, toKey } from './date';
 import { formatShortDate, formatTime } from './format';
 import { strings } from './i18n';
 import { occurrencesOn } from './recurrence';
@@ -71,11 +71,11 @@ export function nextDailySlot(now: Date, confirmedDate: string | null): { date: 
   return { date: tomorrow, isReminder: false };
 }
 
-function reminderTime(key: string, time: string | null, r: ReminderKey): Date | null {
+function reminderTime(key: string, time: string | null, r: ReminderKey, summaryTime: string): Date | null {
   // Todos without a time: only "day before" makes sense, at 9:00 the day before.
   if (time === null) {
     if (r !== 'dayBefore') return null;
-    const d = at(addDays(key, -1), '09:00');
+    const d = at(addDays(key, -1), summaryTime);
     return d;
   }
   const start = at(key, time);
@@ -85,7 +85,16 @@ function reminderTime(key: string, time: string | null, r: ReminderKey): Date | 
 
 const pad2 = (n: number) => (n < 10 ? '0' + n : '' + n);
 
-export function planNotifications(items: Item[], confirmedDate: string | null, now: Date, lang: Language): PlannedNotification[] {
+export function planNotifications(
+  items: Item[],
+  confirmedDate: string | null,
+  now: Date,
+  lang: Language,
+  summaryTime = '09:00',
+): PlannedNotification[] {
+  if (!isValidTime(summaryTime)) summaryTime = '09:00';
+  const [sh, sm] = summaryTime.split(':').map(Number);
+  const summaryMin = sh * 60 + sm;
   const s = strings[lang];
   const out: PlannedNotification[] = [];
 
@@ -97,9 +106,9 @@ export function planNotifications(items: Item[], confirmedDate: string | null, n
     if (i === 0 && confirmedToday) continue;
     const key = addDays(today, i);
     const sum = summaryFor(items, key, lang);
-    const slots: { date: Date; isReminder: boolean }[] = [{ date: at(key, `${pad2(SUMMARY_HOUR)}:00`), isReminder: false }];
+    const slots: { date: Date; isReminder: boolean }[] = [{ date: at(key, summaryTime), isReminder: false }];
     if (i < FULL_REMINDER_DAYS) {
-      for (let m = SUMMARY_HOUR * 60 + REMINDER_INTERVAL_MIN; m <= REMINDER_END_HOUR * 60; m += REMINDER_INTERVAL_MIN) {
+      for (let m = summaryMin + REMINDER_INTERVAL_MIN; m <= REMINDER_END_HOUR * 60; m += REMINDER_INTERVAL_MIN) {
         slots.push({ date: at(key, `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`), isReminder: true });
       }
     }
@@ -123,7 +132,7 @@ export function planNotifications(items: Item[], confirmedDate: string | null, n
     for (const o of occurrencesOn(items, key)) {
       if (o.done) continue;
       for (const r of o.item.reminders) {
-        const date = reminderTime(key, o.item.time, r);
+        const date = reminderTime(key, o.item.time, r, summaryTime);
         if (!date || date <= now) continue;
         const when = o.item.time
           ? `${r === 'dayBefore' ? s.notifTomorrow + ', ' : formatShortDate(key, lang) + ', '}${formatTime(o.item.time, lang)}`

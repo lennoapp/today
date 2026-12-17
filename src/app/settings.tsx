@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
-import { formatDateTime } from '../lib/format';
+import { TimePicker } from '../components/TimePicker';
+import { formatDateTime, formatTime } from '../lib/format';
 import { hasNotificationPermission, requestExactAlarms, requestNotificationPermission, sendTestNotification } from '../lib/notifications';
 import { useStore } from '../lib/store';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -12,6 +13,7 @@ export default function SettingsScreen() {
   const { t, settings, setSettings, userEmail, syncNow, syncing, syncError, lastSync, replanNotifications } = useStore();
   const c = useTheme();
   const [notifOk, setNotifOk] = useState<boolean | null>(null);
+  const [timeOpen, setTimeOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMsg, setAuthMsg] = useState<string | null>(null);
@@ -66,6 +68,13 @@ export default function SettingsScreen() {
         ) : (
           <View style={styles.gap}>
             <Text style={{ color: notifOk ? c.text : c.danger }}>{notifOk ? t.notifStatusOn : t.notifStatusOff}</Text>
+            <Pressable onPress={() => setTimeOpen(!timeOpen)} style={[styles.timeRow, { borderColor: timeOpen ? c.primary : c.border }]}>
+              <Text style={{ color: c.text, flex: 1 }}>{t.summaryTime}</Text>
+              <Text style={{ color: c.text, fontWeight: '700', fontSize: 16 }}>{formatTime(settings.summaryTime, settings.language)}</Text>
+              <Text style={{ color: c.muted }}>{timeOpen ? '▲' : '▼'}</Text>
+            </Pressable>
+            {timeOpen ? <TimePicker value={settings.summaryTime} onChange={(summaryTime) => setSettings({ summaryTime })} /> : null}
+            <Text style={{ color: c.muted, fontSize: 12 }}>{t.summaryTimeHint}</Text>
             {!notifOk ? <Button label={t.notifAllow} onPress={async () => {
                   const ok = await requestNotificationPermission();
                   setNotifOk(ok);
@@ -134,6 +143,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  timeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 10, padding: 12 },
   container: { padding: 16, gap: 16, maxWidth: 640, width: '100%', alignSelf: 'center' },
   section: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 16, gap: 12 },
   sectionTitle: { fontSize: 16, fontWeight: '700' },

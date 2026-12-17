@@ -46,13 +46,17 @@ const PARSE_SCHEMA = {
       items: { type: 'string', enum: ['dayBefore', 'h3', 'h1', 'min30'] },
     },
     repeat: { type: 'string', enum: ['none', 'daily', 'weekly', 'monthly', 'yearly'] },
+    durationMinutes: {
+      type: 'integer',
+      description: 'Length in minutes if the note gives an end time or a length, otherwise 0',
+    },
     category: {
       type: 'string',
       enum: ['work', 'private', 'health', 'shopping', 'birthday', 'sport', 'other', 'none'],
       description: 'Kind of entry',
     },
   },
-  required: ['title', 'comment', 'date', 'time', 'reminders', 'repeat', 'category'],
+  required: ['title', 'comment', 'date', 'time', 'reminders', 'repeat', 'durationMinutes', 'category'],
   additionalProperties: false,
 };
 
@@ -72,6 +76,7 @@ function buildTask(body: Record<string, unknown>): Task {
         `If no time is mentioned, leave time empty (a general todo). Times are 24h HH:MM. ` +
         `reminders only when the user asks for one: dayBefore = "a day before", h3 = 3 hours, h1 = 1 hour, min30 = 30 minutes. ` +
         `repeat only when the note says it repeats (e.g. "jeden Montag" = weekly starting next Monday). ` +
+        `durationMinutes: only when the note gives an end time or a length ("von 18 bis 19 Uhr" = start 18:00, 60; "2 Stunden" = 120), otherwise 0. ` +
         `category: work (job, meetings, office), private (family, friends, home, appointments not covered elsewhere), ` +
         `health (doctor, dentist, therapy, pharmacy), shopping (buying things, groceries), birthday (birthdays, anniversaries), ` +
         `sport (training, gym, running, matches), other (fits nothing else), none (unclear). ` +

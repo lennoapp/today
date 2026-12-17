@@ -121,8 +121,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // Re-plan notifications whenever the data changes.
   useEffect(() => {
     if (!ready) return;
-    rescheduleAll(allItems, confirmedDate, settings.language).catch(() => {});
-  }, [ready, allItems, confirmedDate, settings.language, today, planTick]);
+    rescheduleAll(allItems, confirmedDate, settings).catch(() => {});
+  }, [ready, allItems, confirmedDate, settings, today, planTick]);
 
   const replanNotifications = useCallback(() => setPlanTick((n) => n + 1), []);
 

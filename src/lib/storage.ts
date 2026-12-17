@@ -8,7 +8,7 @@ const KEYS = {
   lastSync: 'today.lastSync.v1',
 };
 
-export const DEFAULT_SETTINGS: Settings = { language: 'de', aiProvider: 'gemini' };
+export const DEFAULT_SETTINGS: Settings = { language: 'de', aiProvider: 'gemini', summaryTime: '09:00' };
 
 async function readJson<T>(key: string, fallback: T): Promise<T> {
   try {

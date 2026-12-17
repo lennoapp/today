@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DateNav } from '../components/DateNav';
 import { accentOf } from '../lib/categories';
+import { endTimeOf } from '../lib/duration';
 import { SwipeNav } from '../components/SwipeNav';
 import { addDays, fromKey, isValidKey, startOfWeek, todayKey } from '../lib/date';
 import { formatShortDate, formatTime, isoWeek } from '../lib/format';
@@ -50,7 +51,7 @@ export default function WeekScreen() {
                   const color = o.done ? c.done : accentOf(o.item, c);
                   return (
                     <Text key={o.item.id} numberOfLines={1} style={[styles.line, { color: o.done ? c.done : c.text }]}>
-                      <Text style={{ color, fontWeight: '700' }}>{o.item.time ? formatTime(o.item.time, settings.language) : '●'}</Text>
+                      <Text style={{ color, fontWeight: '700' }}>{o.item.time ? formatTime(o.item.time, settings.language) : '●'}{endTimeOf(o.item) ? `–${formatTime(endTimeOf(o.item)!, settings.language)}` : ''}</Text>
                       {'  '}
                       {o.item.title}
                     </Text>

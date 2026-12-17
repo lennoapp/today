@@ -14,6 +14,8 @@ export interface Item {
   date: string;
   /** HH:MM, or null for a general todo without a time */
   time: string | null;
+  /** Optional length of an appointment in minutes */
+  duration?: number;
   reminders: ReminderKey[];
   repeat: Repeat;
   /** Optional category; decides the colour of the entry */
@@ -38,6 +40,8 @@ export interface Occurrence {
 export interface Settings {
   language: Language;
   aiProvider: AiProvider;
+  /** Time of the morning summary, HH:MM */
+  summaryTime: string;
 }
 
 export const REMINDER_KEYS: ReminderKey[] = ['dayBefore', 'h3', 'h1', 'min30'];

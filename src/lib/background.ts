@@ -24,7 +24,7 @@ export async function refreshInBackground(): Promise<void> {
     // Offline: keep going with local data.
   }
   const [confirmed, settings] = await Promise.all([loadConfirmedDate(), loadSettings()]);
-  await rescheduleAll(items, confirmed, settings.language);
+  await rescheduleAll(items, confirmed, settings);
 }
 
 if (Platform.OS !== 'web') {

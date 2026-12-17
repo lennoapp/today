@@ -31,6 +31,7 @@ export function ItemActions({ occ, onClose, onDelete }: { occ: Occurrence | null
       reminders: item.reminders,
       repeat: 'none',
       ...(item.category ? { category: item.category } : {}),
+      ...(item.duration ? { duration: item.duration } : {}),
     };
     return addItem(data);
   };
