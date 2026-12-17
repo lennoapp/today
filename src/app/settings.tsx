@@ -4,7 +4,7 @@ import { Button } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { TimePicker } from '../components/TimePicker';
 import { formatDateTime, formatTime } from '../lib/format';
-import { hasNotificationPermission, requestExactAlarms, requestNotificationPermission, sendTestNotification } from '../lib/notifications';
+import { hasExactAlarms, hasNotificationPermission, requestExactAlarms, requestNotificationPermission, sendTestNotification } from '../lib/notifications';
 import { useStore } from '../lib/store';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { useTheme } from '../lib/theme';
@@ -14,6 +14,7 @@ export default function SettingsScreen() {
   const c = useTheme();
   const [notifOk, setNotifOk] = useState<boolean | null>(null);
   const [timeOpen, setTimeOpen] = useState(false);
+  const [exactOk, setExactOk] = useState<boolean | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authMsg, setAuthMsg] = useState<string | null>(null);
@@ -22,6 +23,7 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     hasNotificationPermission().then(setNotifOk);
+    hasExactAlarms().then(setExactOk);
   }, []);
 
   const signIn = async () => {
@@ -80,7 +82,21 @@ export default function SettingsScreen() {
                   setNotifOk(ok);
                   if (ok) replanNotifications();
                 }} /> : null}
-            {Platform.OS === 'android' ? <Button label={t.notifExact} variant="secondary" onPress={requestExactAlarms} /> : null}
+            {Platform.OS === 'android' ? (
+              exactOk ? (
+                <Text style={{ color: c.text }}>✓ {t.notifExactOn}</Text>
+              ) : (
+                <Button
+                  label={t.notifExact}
+                  variant="secondary"
+                  onPress={async () => {
+                    const ok = await requestExactAlarms();
+                    setExactOk(ok);
+                    if (ok) replanNotifications();
+                  }}
+                />
+              )
+            ) : null}
             <Button label={t.notifTest} variant="secondary" onPress={() => sendTestNotification(settings.language)} />
           </View>
         ),

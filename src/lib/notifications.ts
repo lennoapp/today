@@ -39,13 +39,24 @@ export async function requestNotificationPermission(): Promise<boolean> {
   return p.granted;
 }
 
-export async function requestExactAlarms(): Promise<void> {
-  if (Platform.OS !== 'android') return;
+/** true if Android lets the app fire reminders at the exact minute (always true before Android 12). */
+export async function hasExactAlarms(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
   try {
-    const current = await Notifications.getExactAlarmPermissionsAsync();
-    if (!current.granted) await Notifications.requestExactAlarmPermissionsAsync();
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
   } catch {
-    // Older Android versions do not need this permission.
+    return true;
+  }
+}
+
+/** Opens the Android settings page for exact alarms if needed; returns the new state. */
+export async function requestExactAlarms(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    if (await hasExactAlarms()) return true;
+    return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return true;
   }
 }
 
