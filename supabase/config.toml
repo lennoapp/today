@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config for this project.
+project_id = "today"
+
+[functions.ai]
+# The function checks the signed-in user itself (see index.ts).
+verify_jwt = true
