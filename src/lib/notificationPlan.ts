@@ -10,14 +10,18 @@ export const REMINDER_END_HOUR = 18;
 export const REMINDER_INTERVAL_MIN = 30;
 /** How many days ahead fallback summaries and item reminders are scheduled. */
 export const DAYS_AHEAD = 7;
-const MAX_ITEM_REMINDERS = 150;
+const MAX_ITEM_REMINDERS = 120;
 
 /**
- * The single identifier shared by the 9:00 summary and all 30-minute reminders.
- * Android uses the identifier as the notification tag, so every new reminder
- * replaces the previous one instead of piling up.
+ * Prefix of the 9:00 summaries and the 30-minute reminders. Each one has its own
+ * identifier (daily-YYYY-MM-DD-HHMM) so they can all be scheduled in advance and
+ * fire while the app is closed. A small patch of expo-notifications
+ * (patches/expo-notifications+*.patch) shows every identifier with this prefix
+ * under the same Android tag, so each new one replaces the previous one.
  */
 export const DAILY_ID = 'daily';
+/** Today and tomorrow get the full row of 30-minute reminders, later days only the 9:00 summary. */
+export const FULL_REMINDER_DAYS = 2;
 
 export interface PlannedNotification {
   id: string;
@@ -79,33 +83,37 @@ function reminderTime(key: string, time: string | null, r: ReminderKey): Date | 
   return new Date(start.getTime() - minutes * 60000);
 }
 
+const pad2 = (n: number) => (n < 10 ? '0' + n : '' + n);
+
 export function planNotifications(items: Item[], confirmedDate: string | null, now: Date, lang: Language): PlannedNotification[] {
   const s = strings[lang];
   const out: PlannedNotification[] = [];
 
-  // 1) The replacing daily notification (summary or reminder).
-  const slot = nextDailySlot(now, confirmedDate);
-  const slotKey = toKey(slot.date);
-  const sum = summaryFor(items, slotKey, lang);
-  out.push({
-    id: DAILY_ID,
-    date: slot.date,
-    title: slot.isReminder ? s.notifReminderTitle : sum.title,
-    body: sum.body,
-    kind: 'daily',
-  });
-
-  // 2) Fallback 9:00 summaries for later days, in case the app and its
-  //    background task do not run for a while. They are replaced on every
-  //    reschedule, so normally only the "daily" one is ever shown.
+  // 1) 9:00 summaries and 30-minute reminders, all scheduled in advance so they
+  //    also arrive when the app is closed. They replace each other on Android.
   const today = toKey(now);
-  for (let i = 1; i <= DAYS_AHEAD; i++) {
+  const confirmedToday = confirmedDate === today;
+  for (let i = 0; i <= DAYS_AHEAD; i++) {
+    if (i === 0 && confirmedToday) continue;
     const key = addDays(today, i);
-    if (key === slotKey) continue;
-    const date = at(key, '09:00');
-    if (date <= slot.date) continue;
-    const f = summaryFor(items, key, lang);
-    out.push({ id: `summary-${key}`, date, title: f.title, body: f.body, kind: 'summary' });
+    const sum = summaryFor(items, key, lang);
+    const slots: { date: Date; isReminder: boolean }[] = [{ date: at(key, `${pad2(SUMMARY_HOUR)}:00`), isReminder: false }];
+    if (i < FULL_REMINDER_DAYS) {
+      for (let m = SUMMARY_HOUR * 60 + REMINDER_INTERVAL_MIN; m <= REMINDER_END_HOUR * 60; m += REMINDER_INTERVAL_MIN) {
+        slots.push({ date: at(key, `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`), isReminder: true });
+      }
+    }
+    for (const slot of slots) {
+      if (slot.date <= now) continue;
+      const hhmm = `${pad2(slot.date.getHours())}${pad2(slot.date.getMinutes())}`;
+      out.push({
+        id: `${DAILY_ID}-${key}-${hhmm}`,
+        date: slot.date,
+        title: slot.isReminder ? s.notifReminderTitle : sum.title,
+        body: sum.body,
+        kind: slot.isReminder ? 'daily' : 'summary',
+      });
+    }
   }
 
   // 3) Reminders for single entries.

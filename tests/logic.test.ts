@@ -71,24 +71,30 @@ test('daily slot: 9:00 summary, then every 30 min until 18:00, stops after confi
   assert.equal(fmt(nextDailySlot(d(7, 0), '2026-12-15').date), '16 9:0');
 });
 
-test('plan has exactly one replacing "daily" notification and item reminders', () => {
+test('plan: 9:00 summaries and 30-minute reminders scheduled in advance, item reminders', () => {
   const now = new Date(2026, 11, 15, 10, 5);
   const items = [
     item({ title: 'Zahnarzt', date: '2026-12-16', time: '15:00', reminders: ['dayBefore', 'h1'] }),
     item({ title: 'Einkaufen', date: '2026-12-15', time: null }),
   ];
   const plan = planNotifications(items, null, now, 'de');
-  assert.equal(plan.filter((p) => p.id === 'daily').length, 1);
-  const daily = plan.find((p) => p.id === 'daily')!;
-  assert.equal(daily.title, 'Erinnerung: Bitte Termine bestätigen');
-  assert.match(daily.body, /Einkaufen/);
   assert.ok(new Set(plan.map((p) => p.id)).size === plan.length, 'ids are unique');
-  const rem = plan.filter((p) => p.kind === 'item').map((p) => p.date.toISOString());
-  assert.equal(rem.length, 2);
   assert.ok(plan.every((p) => p.date > now));
-  // No fallback summary on the day the daily slot covers.
-  const slotDay = '2026-12-15';
-  assert.ok(!plan.some((p) => p.id === `summary-${slotDay}`));
+  // Today: 10:30 … 18:00 = 16 reminders, no 9:00 summary (already past).
+  const today = plan.filter((p) => p.id.startsWith('daily-2026-12-15-'));
+  assert.equal(today.length, 16);
+  assert.equal(today[0].id, 'daily-2026-12-15-1030');
+  assert.equal(today[0].title, 'Erinnerung: Bitte Termine bestätigen');
+  assert.match(today[0].body, /Einkaufen/);
+  // Tomorrow: summary + 18 reminders; later days only the summary.
+  assert.equal(plan.filter((p) => p.id.startsWith('daily-2026-12-16-')).length, 19);
+  assert.equal(plan.filter((p) => p.id.startsWith('daily-2026-12-17-')).length, 1);
+  assert.equal(plan.find((p) => p.id === 'daily-2026-12-16-0900')!.kind, 'summary');
+  // Confirmed today: nothing left for today.
+  const confirmed = planNotifications(items, '2026-12-15', now, 'de');
+  assert.equal(confirmed.filter((p) => p.id.startsWith('daily-2026-12-15-')).length, 0);
+  assert.equal(plan.filter((p) => p.kind === 'item').length, 2);
+  assert.ok(plan.length < 450, 'stays below the Android alarm limit');
 });
 
 test('sync merge: newest version wins, local-only items are pushed', () => {

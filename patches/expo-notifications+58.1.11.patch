@@ -1,0 +1,35 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
+index e365e8a..3d1a2c2 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/service/delegates/ExpoPresentationDelegate.kt
+@@ -124,7 +124,7 @@ open class ExpoPresentationDelegate(
+   internal suspend fun presentNotificationInternal(notification: Notification, behavior: NotificationBehaviorRecord?) {
+     val androidNotification = createNotification(notification, behavior)
+     val request = notification.notificationRequest
+-    val tag = request.identifier
++    val tag = androidTagFor(request.identifier)
+     val id = getNotifyId(request)
+ 
+     // activeNotifications lags in-flight notify()/cancel(), so all mutations share one lock.
+@@ -264,8 +264,8 @@ open class ExpoPresentationDelegate(
+           // If the notification exists, let's assume it's ours, we have no reason to believe otherwise
+           val existingNotification = presentedNotifications.find { it.notificationRequest.identifier == identifier }
+           val notifyId = getNotifyId(existingNotification?.notificationRequest)
+-          notificationManager.cancel(identifier, notifyId)
+-          cancelled.add(identifier to notifyId)
++          notificationManager.cancel(androidTagFor(identifier), notifyId)
++          cancelled.add(androidTagFor(identifier) to notifyId)
+         }
+       }
+       cleanUpOrphanedGroupSummaries(cancelled)
+@@ -338,3 +338,10 @@ open class ExpoPresentationDelegate(
+     }
+   }
+ }
++
++/**
++ * Today app: all daily summaries/reminders ("daily-…") share one Android tag,
++ * so a new one replaces the previous one even when the app is not running.
++ */
++internal fun androidTagFor(identifier: String): String =
++  if (identifier == "daily" || identifier.startsWith("daily-")) "daily" else identifier

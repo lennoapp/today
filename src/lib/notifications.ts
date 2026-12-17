@@ -71,7 +71,7 @@ export async function dismissDailyNotifications(): Promise<void> {
   const presented = await Notifications.getPresentedNotificationsAsync();
   for (const n of presented) {
     const id = n.request.identifier;
-    if (id === 'daily' || id.startsWith('summary-')) {
+    if (id.startsWith('daily')) {
       await Notifications.dismissNotificationAsync(id);
     }
   }
